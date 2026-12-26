@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#06151c">
+<title>洞潜模拟 · 回声井</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#0b363c 0%,#071f29 32%,#041117 76%);color:#e9f8f8;font:16px/1.7 system-ui,"Microsoft Yahei",sans-serif;display:grid;place-items:center;min-height:100vh;min-height:100svh}
+main{text-align:center;width:min(90%,420px);padding:32px 0}svg{color:#59e9cd;display:block;margin:0 auto 28px;width:96px;height:96px}h1{font-size:30px;letter-spacing:.08em;margin:0 0 10px}
+p{color:#b4ced4;margin:0 auto 24px;max-width:22em}small{font-size:13px;color:#62e4ca;letter-spacing:.22em}
+button{background:#63eccf;color:#062522;font:inherit;font-weight:600;border:0;border-radius:9px;cursor:pointer;padding:10px 36px}button[hidden]{display:none}
+.scan{transform-origin:center;animation:scan 3s linear infinite}@keyframes scan{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.scan{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+<circle cx="50" cy="50" r="42"/><circle cx="50" cy="50" r="28" opacity=".55"/>
+<path d="M0 50h20M80 50h20M50 0v20M50 80v20"/>
+<g class="scan"><path d="M50 50V8A42 42 0 0 1 80 21Z" fill="currentColor" stroke="none" opacity=".22"/><path d="M50 50L80 21"/></g>
+<circle cx="50" cy="50" r="5" fill="currentColor"/></svg>
+<small>回声井　/　试玩版</small>
+<h1 id="heading">正在读取潜水档案</h1>
+<p id="status" role="status">正在加载本次行动所需的影像与录音。</p>
+<button hidden id="again" type="button">重新加载</button>
+<noscript>请在支持 JavaScript 的浏览器里打开完整试玩链接。</noscript>
+</main>
+<script>
+(() => {
+  const title=document.getElementById('heading'),message=document.getElementById('status'),again=document.getElementById('again')
+  function explain(hint,details,retry=false){
+    title.textContent=hint
+    message.textContent=details
+    again.hidden=!retry
+  }
+  again.onclick=()=>location.reload()
+  window.addEventListener('hashchange',()=>location.reload(),{once:true})
+  async function launch(){
+    const code=/^#v1\.([A-Za-z0-9_-]{43})$/.exec(location.hash)
+    if(!code)return explain('请使用完整试玩链接','链接末尾缺少解锁信息。请从原消息复制整条链接，保留 # 和后面的字符。')
+    if(!window.isSecureContext||!globalThis.crypto?.subtle)return explain('浏览器无法解锁','请用新版 Edge、Chrome 或 Safari 打开 HTTPS 试玩链接。')
+    const bytes=Uint8Array.from(atob(code[1].replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+    const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+    bytes.fill(0)
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
+    let pack
+    try {
+      const res=await fetch('./game.bin?v=17c7ac40e898',{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'})
+      if(!res.ok)throw Error()
+      pack=new Uint8Array(await res.arrayBuffer())
+      if(pack.byteLength!==1239990)throw Error()
+    } catch {
+      return explain('游戏包未下载完整','请确认网络连接后重试。',true)
+    } finally {clearTimeout(timer)}
+    let html
+    try {
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:pack.subarray(0,12)},key,pack.subarray(12))
+      html=new TextDecoder('utf-8',{fatal:true}).decode(plain)
+    } catch {
+      return explain('未能解锁本次试玩','请使用最新收到的完整链接，检查末尾字符是否有遗漏。')
+    }
+    document.open()
+    document.write(html)
+    document.close()
+  }
+  launch().catch(()=>explain('未能载入游戏','请使用系统浏览器重新打开完整试玩链接。',true))
+})()
+</script>
+</body>
+</html>
