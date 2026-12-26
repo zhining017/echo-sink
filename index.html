@@ -44,8 +44,8 @@ button{background:#63eccf;color:#062522;font:inherit;font-weight:600;border:0;bo
     if(!window.isSecureContext||!globalThis.crypto?.subtle)return explain('浏览器无法解锁','请用新版 Edge、Chrome 或 Safari 打开 HTTPS 试玩链接。')
     const current=code[0].startsWith('#v2.')
     const weekend=code[0].startsWith('#v3.')
-    const asset=weekend?'./game-052.bin?v=de0ca8e9cbe7':current?'./game-051.bin?v=41990c759adb':'./game.bin?v=17c7ac40e898'
-    const expectedSize=weekend?1371850:current?1262374:1239990
+    const asset=weekend?'./game-052.bin?v=06cf4cf196b7':current?'./game-051.bin?v=41990c759adb':'./game.bin?v=17c7ac40e898'
+    const expectedSize=weekend?1372837:current?1262374:1239990
     const bytes=Uint8Array.from(atob(code[1].replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
     const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
     bytes.fill(0)
