@@ -39,19 +39,22 @@ button{background:#63eccf;color:#062522;font:inherit;font-weight:600;border:0;bo
   again.onclick=()=>location.reload()
   window.addEventListener('hashchange',()=>location.reload(),{once:true})
   async function launch(){
-    const code=/^#v1\.([A-Za-z0-9_-]{43})$/.exec(location.hash)
+    const code=/^#v[12]\.([A-Za-z0-9_-]{43})$/.exec(location.hash)
     if(!code)return explain('请使用完整试玩链接','链接末尾缺少解锁信息。请从原消息复制整条链接，保留 # 和后面的字符。')
     if(!window.isSecureContext||!globalThis.crypto?.subtle)return explain('浏览器无法解锁','请用新版 Edge、Chrome 或 Safari 打开 HTTPS 试玩链接。')
+    const current=code[0].startsWith('#v2.')
+    const asset=current?'./game-051.bin?v=41990c759adb':'./game.bin?v=17c7ac40e898'
+    const expectedSize=current?1262374:1239990
     const bytes=Uint8Array.from(atob(code[1].replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
     const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
     bytes.fill(0)
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
     let pack
     try {
-      const res=await fetch('./game.bin?v=17c7ac40e898',{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'})
+      const res=await fetch(asset,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'})
       if(!res.ok)throw Error()
       pack=new Uint8Array(await res.arrayBuffer())
-      if(pack.byteLength!==1239990)throw Error()
+      if(pack.byteLength!==expectedSize)throw Error()
     } catch {
       return explain('游戏包未下载完整','请确认网络连接后重试。',true)
     } finally {clearTimeout(timer)}
