@@ -39,13 +39,14 @@ button{background:#63eccf;color:#062522;font:inherit;font-weight:600;border:0;bo
   again.onclick=()=>location.reload()
   window.addEventListener('hashchange',()=>location.reload(),{once:true})
   async function launch(){
-    const code=/^#v[123]\.([A-Za-z0-9_-]{43})$/.exec(location.hash)
+    const code=/^#v[1234]\.([A-Za-z0-9_-]{43})$/.exec(location.hash)
     if(!code)return explain('请使用完整试玩链接','链接末尾缺少解锁信息。请从原消息复制整条链接，保留 # 和后面的字符。')
     if(!window.isSecureContext||!globalThis.crypto?.subtle)return explain('浏览器无法解锁','请用新版 Edge、Chrome 或 Safari 打开 HTTPS 试玩链接。')
     const current=code[0].startsWith('#v2.')
     const weekend=code[0].startsWith('#v3.')
-    const asset=weekend?'./game-052.bin?v=5a266a9d8e09':current?'./game-051.bin?v=41990c759adb':'./game.bin?v=17c7ac40e898'
-    const expectedSize=weekend?1406962:current?1262374:1239990
+    const tide=code[0].startsWith('#v4.')
+    const asset=tide?'./game-053.bin?v=7d719a535e1e':weekend?'./game-052.bin?v=5a266a9d8e09':current?'./game-051.bin?v=41990c759adb':'./game.bin?v=17c7ac40e898'
+    const expectedSize=tide?1863895:weekend?1406962:current?1262374:1239990
     const bytes=Uint8Array.from(atob(code[1].replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
     const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
     bytes.fill(0)
